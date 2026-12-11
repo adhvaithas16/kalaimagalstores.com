@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Product — Kalaimagal Stores</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="productRoot"></div>
+
+<footer>
+  <b>Kalaimagal Stores</b>
+  Chennai: Platys Arcade, GF, Old No. 63, New No. 308, Arcot Road, Kodambakkam, Chennai - 600 024.<br>
+  Head Office: 81, Kalaimagal Building, Dhali Rd, Udumalaipettai, Tamil Nadu 642126<br>
+  +91 99406 19404
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const slug = new URLSearchParams(location.search).get("p");
+const product = window.Cart.find(slug);
+let qty = 1;
+
+if (!product) {
+  document.title = "Product not found — Kalaimagal Stores";
+  document.getElementById("productRoot").innerHTML = `<div class="pd">
+    <p class="empty">We couldn't find that book. <a href="home.html">Back to all books</a>.</p></div>`;
+} else {
+  document.title = product.title + " — Kalaimagal Stores";
+  const mrp = Math.ceil(product.price * 1.12 / 5) * 5;
+  const off = Math.round((mrp - product.price) / mrp * 100);
+  const related = window.PRODUCTS.filter(p => p.slug !== slug)
+    .sort((a, b) => (b.category === product.category) - (a.category === product.category))
+    .slice(0, 4);
+  const R = window.KSLayout.rupee.bind(window.KSLayout);
+
+  const card = p => `<a class="p" href="viewproduct.html?p=${p.slug}">
+    <div class="bk"><b style="--c:${p.color}">${p.title}<em>${p.publisher}</em></b></div>
+    <h3>${p.title}</h3><small>${p.publisher}</small>
+    <div class="row"><strong>${R(p.price)}</strong><button class="add" data-slug="${p.slug}">Add</button></div></a>`;
+
+  document.getElementById("productRoot").innerHTML = `
+    <div class="pd">
+      <nav class="crumb"><a href="home.html">Home</a> / <a href="category.html?c=${encodeURIComponent(product.category)}">${product.category}</a> / <span>${product.title}</span></nav>
+      <div class="pdg">
+        <div class="stage" id="stage" style="--c:${product.color}">
+          <div class="bk"><b style="--c:${product.color}">${product.title}<em>${product.publisher}</em></b></div>
+        </div>
+        <div>
+          <span class="tag">${product.category}</span>
+          <h2 class="tt">${product.title}</h2>
+          <div class="by">by ${product.publisher}</div>
+          <div class="price"><strong>${R(product.price)}</strong><s>${R(mrp)}</s><span>${off}% off</span></div>
+          <div class="buy">
+            <div class="qty"><button id="qMinus" aria-label="Fewer">−</button><b id="qNum">1</b><button id="qPlus" aria-label="More">+</button></div>
+            <button class="big" id="addBtn">Add to cart</button>
+          </div>
+          <button class="big ghost" id="buyNowBtn">Buy now</button>
+          <p class="ship">Ships from Udumalpet, Tamil Nadu. Free shipping on orders above ${R(window.FREE_SHIPPING_ABOVE)}.</p>
+          <h3 class="h3">About this item</h3>
+          <p class="desc">${product.desc}</p>
+          <table class="spec">
+            <tr><td>Publisher</td><td>${product.publisher}</td></tr>
+            <tr><td>Category</td><td>${product.category}</td></tr>
+            <tr><td>Language</td><td>English</td></tr>
+            <tr><td>Weight</td><td>${Math.round(product.weight * 1000)} g</td></tr>
+            <tr><td>Availability</td><td>In stock</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+    <section class="more"><h3>Related products</h3><div class="grid">${related.map(card).join("")}</div></section>
+  `;
+
+  const setQty = d => { qty = Math.max(1, qty + d); document.getElementById("qNum").textContent = qty; };
+  document.getElementById("qMinus").addEventListener("click", () => setQty(-1));
+  document.getElementById("qPlus").addEventListener("click", () => setQty(1));
+  document.getElementById("addBtn").addEventListener("click", () => { window.Cart.add(slug, qty); window.KSLayout.toast("Added to cart"); });
+  document.getElementById("buyNowBtn").addEventListener("click", () => { window.Cart.add(slug, qty); location.href = "checkout.html"; });
+
+  const stage = document.getElementById("stage");
+  stage.addEventListener("mousemove", e => {
+    const r = stage.getBoundingClientRect();
+    stage.style.setProperty("--ry", ((e.clientX - r.left) / r.width - .5) * 70 - 20 + "deg");
+    stage.style.setProperty("--rx", -((e.clientY - r.top) / r.height - .5) * 30 + "deg");
+  });
+
+  document.getElementById("productRoot").addEventListener("click", e => {
+    const btn = e.target.closest(".add");
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    window.Cart.add(btn.dataset.slug, 1);
+    window.KSLayout.toast("Added to cart");
+    btn.textContent = "Added";
+  });
+}
+window.KSLayout.mount();
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Account & Rewards — Kalaimagal Stores</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="acc">
+  <nav class="side">
+    <a class="on" href="account-rewards.html">Rewards</a>
+    <a href="account-rewards.html">Orders</a>
+    <a href="account-rewards.html">Addresses</a>
+    <a href="account-rewards.html">Account details</a>
+  </nav>
+  <div>
+    <div class="rwd" style="--c:#ffd23f;--t:#12142b">
+      <small>Your reward points</small>
+      <div class="big2" id="pointsBig">0</div>
+      <p>Points are a sample display only — this page is not yet connected to your Firebase account.</p>
+      <div class="tier"><span>🥉 Bronze member</span><span>Earn 1 point per ₹50 spent</span></div>
+    </div>
+
+    <h2 class="h3" style="margin-top:0">Recent orders</h2>
+    <div id="orderList"></div>
+  </div>
+</div>
+
+<footer>
+  <b>Kalaimagal Stores</b>
+  Chennai: Platys Arcade, GF, Old No. 63, New No. 308, Arcot Road, Kodambakkam, Chennai - 600 024.<br>
+  Head Office: 81, Kalaimagal Building, Dhali Rd, Udumalaipettai, Tamil Nadu 642126<br>
+  +91 99406 19404
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/layout.js"></script>
+<script>
+// Sample data only. Real orders and points should come from Firebase once login is wired up here.
+const SAMPLE_ORDERS = [
+  { id: "KS-4821", date: "3 Dec 2026", items: "Mathematics Std 10, Science Class 9", total: 255, status: "Delivered" },
+  { id: "KS-4710", date: "22 Nov 2026", items: "NEET Biology Practice", total: 540, status: "Delivered" },
+  { id: "KS-4602", date: "9 Nov 2026", items: "Atomic Habits, Thirukkural with Meaning", total: 679, status: "Shipped" }
+];
+document.getElementById("pointsBig").textContent = SAMPLE_ORDERS.reduce((s, o) => s + Math.floor(o.total / 50), 0) + " pts";
+document.getElementById("orderList").innerHTML = SAMPLE_ORDERS.map(o => `
+  <div class="ord">
+    <div><b>${o.id}</b><small>${o.date} · ${o.items}</small></div>
+    <strong>${window.KSLayout.rupee(o.total)}</strong>
+    <span class="badge">${o.status}</span>
+  </div>`).join("");
+
+window.KSLayout.mount();
+</script>
+</body>
+</html>

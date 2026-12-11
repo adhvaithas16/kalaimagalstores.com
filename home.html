@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalaimagal Stores — A Book Store For Every Unique</title>
+<meta name="description" content="NCERT, CBSE, ICSE and Samacheer textbooks, competitive exam guides, novels and stationery, from Kalaimagal Stores, Tamil Nadu.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<section class="hero">
+  <h1>Every book<br>for every <em>unique.</em></h1>
+  <p class="sub">NCERT, CBSE, ICSE and Samacheer textbooks, competitive exam books and novels. Scroll down and pick a book from the shelf.</p>
+</section>
+
+<div class="shelf" id="shelf" aria-label="Book categories"></div>
+
+<section class="desk">
+  <h2>Grab something for your desk</h2>
+  <p>Tap the notebooks, pen cup or geometry box to open Notebooks &amp; Stationery.</p>
+  <svg viewBox="0 0 900 380" role="group" aria-label="Study desk">
+    <polygon points="690,142 790,142 890,272 590,272" fill="#ffd23f" opacity=".14"/>
+    <rect x="0" y="272" width="900" height="28" rx="6" fill="#a8683f"/><rect x="0" y="300" width="900" height="50" fill="#7d4a2a"/>
+    <rect x="760" y="262" width="80" height="10" rx="4" fill="#12142b"/><polyline points="800,262 790,150 730,112" fill="none" stroke="#12142b" stroke-width="7" stroke-linecap="round"/><polygon points="690,96 775,96 795,142 670,142" fill="#ffd23f"/>
+    <a href="category.html?c=Notebooks%20%26%20Stationery" aria-label="Open Notebooks and Stationery">
+      <g class="obj"><rect x="70" y="238" width="230" height="34" rx="4" fill="#2c3cf0"/><rect x="82" y="204" width="210" height="34" rx="4" fill="#ff5d73"/><rect x="62" y="170" width="236" height="34" rx="4" fill="#35d6a0"/><rect x="110" y="178" width="90" height="18" rx="3" fill="#fff"/><text x="70" y="150">Notebooks</text></g>
+    </a>
+    <a href="category.html?c=Notebooks%20%26%20Stationery" aria-label="Open Notebooks and Stationery">
+      <g class="obj"><line x1="378" y1="210" x2="362" y2="140" stroke="#ffd23f" stroke-width="9" stroke-linecap="round"/><line x1="395" y1="210" x2="398" y2="130" stroke="#ff5d73" stroke-width="9" stroke-linecap="round"/><line x1="412" y1="210" x2="432" y2="142" stroke="#35d6a0" stroke-width="9" stroke-linecap="round"/><rect x="360" y="206" width="70" height="66" rx="10" fill="#12a5c9"/><text x="340" y="112">Pens &amp; pencils</text></g>
+    </a>
+    <a href="category.html?c=Notebooks%20%26%20Stationery" aria-label="Open Notebooks and Stationery">
+      <g class="obj"><rect x="500" y="222" width="120" height="32" rx="5" fill="#ff5d73"/><rect x="512" y="230" width="96" height="16" rx="3" fill="#fff" opacity=".85"/><rect x="470" y="254" width="230" height="18" rx="3" fill="#ffd23f"/><line x1="480" y1="254" x2="690" y2="254" stroke="#12142b" stroke-width="8" stroke-dasharray="2 12"/><text x="500" y="205">Geometry</text></g>
+    </a>
+  </svg>
+</section>
+
+<main>
+  <div class="head"><h2 id="shopTitle">All books</h2><p id="shopCount"></p></div>
+  <div class="grid" id="shopGrid"></div>
+</main>
+
+<footer>
+  <b>Kalaimagal Stores</b>
+  Chennai: Platys Arcade, GF, Old No. 63, New No. 308, Arcot Road, Kodambakkam, Chennai - 600 024.<br>
+  Head Office: 81, Kalaimagal Building, Dhali Rd, Udumalaipettai, Tamil Nadu 642126<br>
+  +91 99406 19404
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const q = (params.get("q") || "").toLowerCase().trim();
+
+// shelf: three category spines (not Notebooks & Stationery, which stays on the desk) among plain filler spines
+const SHELF_CATS = ["School Books", "Competitive Exams", "General Books"];
+const fill = ["#7a3cf0","#e8801a","#12a5c9","#c92a4a","#17a37a","#2c3cf0","#e8a31a","#c23cf0"];
+let ci = 0;
+document.getElementById("shelf").innerHTML = Array.from({ length: 20 }, (_, i) => {
+  if (i % 6 === 2 && ci < SHELF_CATS.length) {
+    const name = SHELF_CATS[ci++], info = window.CATEGORY_INFO[name];
+    return `<a class="sp cat" style="--c:${info.color};--h:100%;--w:64px;--i:${i}" href="category.html?c=${encodeURIComponent(name)}"><span>${name}</span></a>`;
+  }
+  return `<i class="sp" style="--c:${fill[i % 8]};--h:${58 + (i * 37) % 34}%;--w:${30 + (i * 13) % 22}px;--i:${i}"></i>`;
+}).join("");
+new IntersectionObserver((entries, obs) => {
+  if (entries[0].isIntersecting) { document.getElementById("shelf").classList.add("go"); obs.disconnect(); }
+}, { threshold: .5 }).observe(document.getElementById("shelf"));
+
+// product cards (everything except Notebooks & Stationery, which only lives on the desk / its own category page)
+function card(p) {
+  return `<a class="p" href="viewproduct.html?p=${p.slug}">
+    <div class="bk"><b style="--c:${p.color}">${p.title}<em>${p.publisher}</em></b></div>
+    <h3>${p.title}</h3><small>${p.publisher}</small>
+    <div class="row"><strong>${window.KSLayout.rupee(p.price)}</strong><button class="add" data-slug="${p.slug}">Add</button></div>
+  </a>`;
+}
+function render() {
+  const list = window.PRODUCTS.filter(p => p.category !== "Notebooks & Stationery" && (p.title + p.publisher).toLowerCase().includes(q));
+  document.getElementById("shopTitle").textContent = q ? `Results for "${q}"` : "All books";
+  document.getElementById("shopCount").textContent = list.length + " books";
+  document.getElementById("shopGrid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">No books match that search.</div>`;
+}
+render();
+
+document.getElementById("shopGrid").addEventListener("click", e => {
+  const btn = e.target.closest(".add");
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  window.Cart.add(btn.dataset.slug, 1);
+  window.KSLayout.toast("Added to cart");
+  btn.textContent = "Added";
+});
+
+window.KSLayout.mount({ searchValue: q });
+if (document.getElementById("headerSearch")) document.getElementById("headerSearch").value = q;
+</script>
+</body>
+</html>

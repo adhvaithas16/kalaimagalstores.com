@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Category — Kalaimagal Stores</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="catBand"></div>
+<main style="padding-top:0">
+  <div class="grid" id="catGrid"></div>
+</main>
+
+<footer>
+  <b>Kalaimagal Stores</b>
+  Chennai: Platys Arcade, GF, Old No. 63, New No. 308, Arcot Road, Kodambakkam, Chennai - 600 024.<br>
+  Head Office: 81, Kalaimagal Building, Dhali Rd, Udumalaipettai, Tamil Nadu 642126<br>
+  +91 99406 19404
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const name = new URLSearchParams(location.search).get("c") || "";
+const info = window.CATEGORY_INFO[name];
+
+if (!info) {
+  document.title = "Category not found — Kalaimagal Stores";
+  document.getElementById("catBand").innerHTML = `<div class="band" style="--c:#12142b;--t:#fff">
+    <a class="back" href="home.html">← Back to shop</a>
+    <h2>Category not found</h2><p>That category doesn't exist. Pick one from the menu above.</p></div>`;
+} else {
+  document.title = name + " — Kalaimagal Stores";
+  const list = window.PRODUCTS.filter(p => p.category === name);
+  document.getElementById("catBand").innerHTML = `<div class="band" style="--c:${info.color};--t:${info.text}">
+    <a class="back" href="home.html">← Back to shop</a>
+    <h2>${name}</h2><p>${info.desc} ${list.length} items in stock.</p></div>`;
+  document.getElementById("catGrid").innerHTML = list.map(p => `
+    <a class="p" href="viewproduct.html?p=${p.slug}">
+      <div class="bk"><b style="--c:${p.color}">${p.title}<em>${p.publisher}</em></b></div>
+      <h3>${p.title}</h3><small>${p.publisher}</small>
+      <div class="row"><strong>${window.KSLayout.rupee(p.price)}</strong><button class="add" data-slug="${p.slug}">Add</button></div>
+    </a>`).join("");
+  document.getElementById("catGrid").addEventListener("click", e => {
+    const btn = e.target.closest(".add");
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    window.Cart.add(btn.dataset.slug, 1);
+    window.KSLayout.toast("Added to cart");
+    btn.textContent = "Added";
+  });
+}
+window.KSLayout.mount();
+</script>
+</body>
+</html>

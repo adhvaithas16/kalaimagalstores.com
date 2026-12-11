@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checkout — Kalaimagal Stores</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="co">
+  <aside class="cl" id="coLeft"></aside>
+  <section class="cr" id="coRight"></section>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/cart.js"></script>
+<script>
+/* This checkout is a dummy prototype: no payment is actually processed and
+   nothing is sent anywhere. It only estimates a courier fare from sample
+   rates and shows a fake confirmation screen once the customer "pays". */
+
+const ADDR_KEY = "ks_address";
+function readAddr() { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || "{}"); } catch (e) { return {}; } }
+function writeAddr(a) { localStorage.setItem(ADDR_KEY, JSON.stringify(a)); }
+
+let F = Object.assign({ state: "Tamil Nadu", city: window.CITY_BY_STATE["Tamil Nadu"][0] }, readAddr());
+let step = 1, pay = "upi";
+const R = window.KSLayout ? window.KSLayout.rupee : (n => "₹" + Math.round(n).toLocaleString("en-IN"));
+
+if (window.Cart.items().length === 0) {
+  document.getElementById("co").innerHTML = `<div class="pd" style="grid-column:1/-1;max-width:700px;margin:60px auto;text-align:center">
+    <h2 class="ct">Your cart is empty</h2><p class="desc">Add a few books first.</p>
+    <a class="big" style="display:inline-block;text-decoration:none;max-width:220px;margin:16px auto 0;line-height:48px" href="home.html">Back to shop</a></div>`;
+} else {
+  renderAll();
+}
+
+function cityOptions() {
+  return window.CITY_BY_STATE[F.state].map(c => `<option${c === F.city ? " selected" : ""}>${c}</option>`).join("");
+}
+function estimateHTML() {
+  const fare = window.Cart.courierFare(), free = window.Cart.subtotal() >= window.FREE_SHIPPING_ABOVE;
+  return `<b>Estimated courier fare</b>
+    <div class="er"><span>${window.ZONE_NAME[window.zoneForState(F.state)]} · ${window.Cart.weightKg().toFixed(2)} kg</span>
+    <strong>${free ? `<s>${R(fare)}</s> Free` : R(fare)}</strong></div>
+    <small>This is an estimate based on parcel weight and the route from Udumalpet, Tamil Nadu. The final courier charge may differ slightly.${free ? " Free shipping applies because your order is above " + R(window.FREE_SHIPPING_ABOVE) + "." : ""}</small>`;
+}
+function pickState(v) {
+  F.state = v; F.city = window.CITY_BY_STATE[v][0]; writeAddr(F);
+  document.getElementById("cityField").innerHTML = cityOptions();
+  document.getElementById("estimateBox").innerHTML = estimateHTML();
+  renderLeft();
+}
+
+function renderAll() { renderLeft(); renderRight(); }
+
+function renderLeft() {
+  const sub = window.Cart.subtotal(), ship = window.Cart.shipping();
+  document.getElementById("coLeft").innerHTML = `
+    <a href="home.html">← Back to store</a>
+    <div class="lg"><i>KS</i>Kalaimagal Stores</div>
+    <div><small>Pay Kalaimagal Stores</small><div class="big2">${R(sub + ship)}</div></div>
+    <div class="cli">${window.Cart.items().map(x => `
+      <div class="ci2"><div class="mc" style="--c:${x.product.color}"></div>
+        <div><b>${x.product.title}</b><small>Qty ${x.qty} · ${R(x.product.price)} each</small></div>
+        <span>${R(x.product.price * x.qty)}</span></div>`).join("")}</div>
+    <div class="tot">
+      <div><span>Subtotal</span><span>${R(sub)}</span></div>
+      <div><span>Courier (estimated)</span><span>${ship ? R(ship) : "Free"}</span></div>
+      <div class="g"><span>Total due</span><span>${R(sub + ship)}</span></div>
+    </div>`;
+}
+
+function renderRight() {
+  const names = ["Address", "Review", "Payment"];
+  const stepBar = step < 4 ? `<div class="stp">${names.map((t, i) =>
+    `<span class="${i + 1 === step ? "on" : i + 1 < step ? "ok" : ""}">${i + 1}. ${t}</span>`).join("")}</div>` : "";
+  document.getElementById("coRight").innerHTML = stepBar + [null, step1, step2, step3, step4][step]();
+  document.getElementById("co").scrollTop = 0;
+  window.scrollTo(0, 0);
+  wireStep();
+}
+
+function step1() {
+  return `<h2 class="ct">Shipping address</h2>
+  <div class="two">
+    <label class="f"><span>Full name</span><input id="fName" value="${F.name || ""}" autocomplete="name"></label>
+    <label class="f"><span>Phone</span><input id="fPhone" value="${F.phone || ""}" inputmode="numeric" maxlength="10" autocomplete="tel"></label>
+  </div>
+  <label class="f"><span>Address</span><input id="fAddr" value="${F.addr || ""}" autocomplete="street-address" placeholder="House no, street, area"></label>
+  <div class="two">
+    <label class="f"><span>State</span><select id="stateField">${Object.keys(window.CITY_BY_STATE).map(s => `<option${s === F.state ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+    <label class="f"><span>City</span><select id="cityField">${cityOptions()}</select></label>
+  </div>
+  <label class="f"><span>Pincode</span><input id="fPin" value="${F.pin || ""}" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
+  <div class="est" id="estimateBox">${estimateHTML()}</div>
+  <p class="err" id="errMsg"></p>
+  <button class="pri" id="toReview">Continue to review</button>`;
+}
+
+function step2() {
+  const sub = window.Cart.subtotal(), ship = window.Cart.shipping();
+  return `<h2 class="ct">Review your order</h2>
+  <table class="rv"><tr><th>Item</th><th>Qty</th><th>Weight</th><th>Amount</th></tr>
+    ${window.Cart.items().map(x => `<tr><td>${x.product.title}</td><td>${x.qty}</td><td>${Math.round(x.product.weight * x.qty * 1000)} g</td><td>${R(x.product.price * x.qty)}</td></tr>`).join("")}
+    <tr class="tl"><td>Total parcel weight</td><td></td><td>${Math.round(window.Cart.weightKg() * 1000)} g</td><td></td></tr>
+  </table>
+  <div class="bx"><b>Delivering to</b><p>${F.name} · ${F.phone}<br>${F.addr}<br>${F.city}, ${F.state} ${F.pin}</p>
+    <button class="lnk" id="editAddr">Edit</button></div>
+  <div class="est">${estimateHTML()}</div>
+  <div class="t2">
+    <div><span>Subtotal</span><span>${R(sub)}</span></div>
+    <div><span>Courier (estimated)</span><span>${ship ? R(ship) : "Free"}</span></div>
+    <div class="g"><span>Total</span><span>${R(sub + ship)}</span></div>
+  </div>
+  <button class="pri" id="toPayment">Continue to payment</button>
+  <button class="sec" id="backToAddr">Back</button>`;
+}
+
+function qrSvg(seed) {
+  let s = seed * 7919 + 13;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  let cells = "";
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+    if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue;
+    if (rnd() > .5) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  }
+  const finder = (x, y) => `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" fill="none" stroke="currentColor"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  return `<g fill="currentColor">${cells}${finder(0, 0)}${finder(18, 0)}${finder(0, 18)}</g>`;
+}
+
+function step3() {
+  const total = window.Cart.subtotal() + window.Cart.shipping();
+  const body = pay === "upi" ? `
+    <div class="qrw">
+      <svg class="qr" viewBox="-1 -1 27 27" role="img" aria-label="Sample UPI QR code">${qrSvg(total)}</svg>
+      <div><b>Scan and pay ${R(total)}</b><p>Open any UPI app, scan this code and pay the exact amount. Then enter the transaction ID below.</p>
+      <small>Sample QR and UPI ID (kalaimagal@upi) — replace with your real QR and UPI ID.</small></div>
+    </div>
+    <label class="f"><span>UPI transaction ID (UTR)</span><input id="fUtr" value="${F.utr || ""}" inputmode="numeric" maxlength="12" placeholder="12-digit number"></label>` : `
+    <table class="rv"><tr><td>Account name</td><td>Kalaimagal Stores</td></tr><tr><td>Account number</td><td>0000 0000 0000</td></tr>
+    <tr><td>IFSC</td><td>XXXX0000000</td></tr><tr><td>Bank</td><td>Sample bank, Udumalpet — replace with your real bank details</td></tr></table>
+    <p class="ship" style="margin:0 0 14px">Transfer ${R(total)} by NEFT, then enter the reference number.</p>
+    <label class="f"><span>NEFT reference number</span><input id="fNeft" value="${F.neft || ""}" maxlength="22" placeholder="Reference from your bank"></label>`;
+  return `<h2 class="ct">Payment</h2>
+  <div class="tabs">
+    <button class="tab ${pay === "upi" ? "on" : ""}" id="payUpi">UPI QR code</button>
+    <button class="tab ${pay === "neft" ? "on" : ""}" id="payNeft">NEFT transfer</button>
+  </div>
+  ${body}
+  <p class="err" id="errMsg"></p>
+  <button class="pri" id="confirmBtn">Confirm order · ${R(total)}</button>
+  <button class="sec" id="backToReview">Back</button>`;
+}
+
+function step4() {
+  return `<div class="done">
+    <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#35d6a0"/><path d="M24 43l12 12 24-26" fill="none" stroke="#12142b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>Order placed</h2>
+    <p>Order ID <b>${F.oid}</b><br>We will confirm your order once the payment is verified.</p>
+    <a class="pri" style="display:inline-block;text-decoration:none;line-height:52px;max-width:240px" href="home.html">Continue shopping</a>
+  </div>`;
+}
+
+function wireStep() {
+  if (step === 1) {
+    document.getElementById("stateField").addEventListener("change", e => pickState(e.target.value));
+    document.getElementById("cityField").addEventListener("change", e => { F.city = e.target.value; writeAddr(F); });
+    document.getElementById("toReview").addEventListener("click", () => {
+      F.name = document.getElementById("fName").value.trim();
+      F.phone = document.getElementById("fPhone").value.trim();
+      F.addr = document.getElementById("fAddr").value.trim();
+      F.pin = document.getElementById("fPin").value.trim();
+      writeAddr(F);
+      const err = !F.name ? "Enter your full name." :
+        !/^\d{10}$/.test(F.phone) ? "Enter a 10-digit phone number." :
+        !F.addr ? "Enter your address." :
+        !/^\d{6}$/.test(F.pin) ? "Enter a 6-digit pincode." : "";
+      if (err) { document.getElementById("errMsg").textContent = err; return; }
+      step = 2; renderAll();
+    });
+  } else if (step === 2) {
+    document.getElementById("editAddr").addEventListener("click", () => { step = 1; renderAll(); });
+    document.getElementById("backToAddr").addEventListener("click", () => { step = 1; renderAll(); });
+    document.getElementById("toPayment").addEventListener("click", () => { step = 3; renderAll(); });
+  } else if (step === 3) {
+    document.getElementById("payUpi").addEventListener("click", () => { pay = "upi"; renderAll(); });
+    document.getElementById("payNeft").addEventListener("click", () => { pay = "neft"; renderAll(); });
+    document.getElementById("backToReview").addEventListener("click", () => { step = 2; renderAll(); });
+    document.getElementById("confirmBtn").addEventListener("click", () => {
+      if (pay === "upi") F.utr = document.getElementById("fUtr").value.trim();
+      else F.neft = document.getElementById("fNeft").value.trim();
+      const ok = pay === "upi" ? /^\d{12}$/.test(F.utr || "") : /^[A-Za-z0-9]{8,22}$/.test(F.neft || "");
+      if (!ok) {
+        document.getElementById("errMsg").textContent = pay === "upi"
+          ? "Enter the 12-digit UPI transaction ID." : "Enter your NEFT reference number (8 to 22 letters or digits).";
+        return;
+      }
+      F.oid = "KS-" + (1000 + Math.floor(Math.random() * 9000));
+      window.Cart.clear();
+      step = 4; renderAll();
+    });
+  }
+}
+</script>
+</body>
+</html>
