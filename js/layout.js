@@ -1,15 +1,15 @@
-/* Kalaimagal Stores — shared header, announcement bar and cart drawer.
-   Every page calls KSLayout.mount() after its own content, so the
-   header/footer/cart only need to be written once. */
+/* Kalaimagal Stores — shared header (with mega-menu), announcement bar,
+   and cart drawer. Every page calls KSLayout.mount() after its own
+   content, so these only need to be written once. */
 
 window.KSLayout = {
   mount(opts = {}) {
-    const root = opts.root || "KS_ROOT"; // relative path to the site root, e.g. "" on /home, "../" from a subfolder — unused here since pages are flat
     document.body.insertAdjacentHTML("afterbegin", `
       <div class="ann" aria-label="Free shipping on orders above 999 rupees"><div id="annText"></div></div>
       <header>
         <a class="logo" href="home.html"><i>KS</i>Kalaimagal Stores</a>
         <input class="search" id="headerSearch" type="search" placeholder="Search title or publisher" aria-label="Search books" value="${opts.searchValue || ""}">
+        <button class="icon-btn" id="wishBtn" aria-label="Wishlist">♡ <span id="wishCount">0</span></button>
         <button class="cart" id="cartBtn">Cart · 0</button>
         <nav class="pills" id="headerPills" aria-label="Categories"></nav>
       </header>
@@ -25,31 +25,68 @@ window.KSLayout = {
     `);
 
     document.getElementById("annText").innerHTML =
-      ("FREE SHIPPING ON ORDERS ABOVE ₹999 ★ NCERT ★ CBSE ★ ICSE ★ SAMACHEER ★ NEET ★ TNPSC ★ ").repeat(8);
+      ("FREE SHIPPING ON ORDERS ABOVE ₹999 ★ NCERT ★ CBSE ★ ICSE ★ SAMACHEER ★ NEET ★ JEE ★ UPSC ★ ").repeat(8);
 
-    document.getElementById("headerPills").innerHTML = Object.keys(window.CATEGORY_INFO).map(name =>
-      `<a class="pill" style="--c:${window.CATEGORY_INFO[name].color}" href="category.html?c=${encodeURIComponent(name)}">${name}</a>`
-    ).join("");
-
-    const search = document.getElementById("headerSearch");
-    search.addEventListener("keydown", e => {
-      if (e.key === "Enter" && search.value.trim()) {
-        location.href = "home.html?q=" + encodeURIComponent(search.value.trim());
-      }
-    });
-
-    document.getElementById("cartBtn").addEventListener("click", () => {
-      document.body.classList.add("dr");
-      this.renderDrawer();
-    });
-    document.getElementById("scrim").addEventListener("click", () => document.body.classList.remove("dr"));
-    document.querySelector(".dx").addEventListener("click", () => document.body.classList.remove("dr"));
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && document.body.classList.contains("dr")) document.body.classList.remove("dr");
-    });
+    this.buildMegaMenu();
+    this.wireSearch();
+    this.wireCartAndWishlist();
 
     window.addEventListener("ks-cart-changed", () => { this.updateCount(); this.renderDrawer(); });
+    window.addEventListener("ks-account-changed", () => this.updateWishCount());
     this.updateCount();
+    this.updateWishCount();
+  },
+
+  wireSearch() {
+    const search = document.getElementById("headerSearch");
+    search.addEventListener("keydown", e => {
+      if (e.key === "Enter" && search.value.trim()) location.href = "home.html?q=" + encodeURIComponent(search.value.trim());
+    });
+  },
+
+  // Builds the "pills" row: each top-level category is a button; hovering or
+  // tapping opens a dropdown panel under it, grouped/listed/or a plain link
+  // per window.NAV_MENU's "type".
+  buildMegaMenu() {
+    const wrap = document.getElementById("headerPills");
+    wrap.innerHTML = Object.keys(window.CATEGORY_INFO).map(name => {
+      const info = window.CATEGORY_INFO[name], menu = window.NAV_MENU[name];
+      if (!menu || menu.type === "link") {
+        return `<a class="pill" style="--c:${info.color}" href="category.html?c=${encodeURIComponent(name)}">${name}</a>`;
+      }
+      return `<div class="pilldd"><button class="pill" style="--c:${info.color}" aria-haspopup="true" aria-expanded="false">${name} <b>⌄</b></button>
+        <div class="dd-panel" role="menu">${this.menuPanelHTML(name, menu)}</div></div>`;
+    }).join("");
+
+    wrap.querySelectorAll(".pilldd").forEach(dd => {
+      const btn = dd.querySelector(".pill");
+      const open = () => { dd.classList.add("open"); btn.setAttribute("aria-expanded", "true"); };
+      const close = () => { dd.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); };
+      btn.addEventListener("click", () => dd.classList.contains("open") ? close() : (closeAllMenus(), open()));
+      dd.addEventListener("mouseleave", close);
+    });
+    function closeAllMenus() { wrap.querySelectorAll(".pilldd.open").forEach(d => d.classList.remove("open")); }
+    document.addEventListener("click", e => { if (!e.target.closest(".pilldd")) closeAllMenus(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllMenus(); });
+  },
+
+  menuPanelHTML(categoryName, menu) {
+    const link = (sub) => `category.html?c=${encodeURIComponent(categoryName)}&sub=${encodeURIComponent(sub)}`;
+    if (menu.type === "grouped") {
+      return `<div class="dd-grid">${menu.groups.map(g => `
+        <div class="dd-col"><h4>${g.board}</h4>${g.items.map(i => `<a href="${link(g.board + " / " + i)}">${i}</a>`).join("")}</div>
+      `).join("")}</div>`;
+    }
+    // flat list
+    return `<div class="dd-list">${menu.items.map(i => `<a href="${link(i)}">${i}</a>`).join("")}</div>`;
+  },
+
+  wireCartAndWishlist() {
+    document.getElementById("cartBtn").addEventListener("click", () => { document.body.classList.add("dr"); this.renderDrawer(); });
+    document.getElementById("scrim").addEventListener("click", () => document.body.classList.remove("dr"));
+    document.querySelector(".dx").addEventListener("click", () => document.body.classList.remove("dr"));
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("dr")) document.body.classList.remove("dr"); });
+    document.getElementById("wishBtn").addEventListener("click", () => location.href = "account-rewards.html#wishlist");
   },
 
   updateCount() {
@@ -58,6 +95,10 @@ window.KSLayout = {
     btn.textContent = "Cart · " + window.Cart.count();
     btn.classList.add("pop");
     setTimeout(() => btn.classList.remove("pop"), 180);
+  },
+  updateWishCount() {
+    const c = document.getElementById("wishCount");
+    if (c) c.textContent = window.Account.wishlist().length;
   },
 
   toast(msg) {
@@ -98,8 +139,8 @@ window.KSLayout = {
       <button class="pri" id="drawerCheckoutBtn">Checkout</button>` : "";
 
     body.querySelectorAll("[data-slug]").forEach(b => b.addEventListener("click", () => {
-      const items2 = window.Cart.items().find(x => x.slug === b.dataset.slug);
-      window.Cart.setQty(b.dataset.slug, (items2 ? items2.qty : 0) + Number(b.dataset.delta));
+      const it = window.Cart.items().find(x => x.slug === b.dataset.slug);
+      window.Cart.setQty(b.dataset.slug, (it ? it.qty : 0) + Number(b.dataset.delta));
     }));
     const goBtn = document.getElementById("drawerCheckoutBtn");
     if (goBtn) goBtn.addEventListener("click", () => location.href = "checkout.html");
