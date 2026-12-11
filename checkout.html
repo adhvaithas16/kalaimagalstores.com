@@ -16,18 +16,20 @@
 
 <script src="js/data.js"></script>
 <script src="js/cart.js"></script>
+<script src="js/account.js"></script>
 <script>
 /* This checkout is a dummy prototype: no payment is actually processed and
    nothing is sent anywhere. It only estimates a courier fare from sample
-   rates and shows a fake confirmation screen once the customer "pays". */
+   rates, saves addresses and a fake order to the local "guest account",
+   and shows a confirmation screen once the customer "pays". */
 
-const ADDR_KEY = "ks_address";
-function readAddr() { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || "{}"); } catch (e) { return {}; } }
-function writeAddr(a) { localStorage.setItem(ADDR_KEY, JSON.stringify(a)); }
-
-let F = Object.assign({ state: "Tamil Nadu", city: window.CITY_BY_STATE["Tamil Nadu"][0] }, readAddr());
+let F = { state: "Tamil Nadu", city: window.CITY_BY_STATE["Tamil Nadu"][0] };
 let step = 1, pay = "upi";
-const R = window.KSLayout ? window.KSLayout.rupee : (n => "₹" + Math.round(n).toLocaleString("en-IN"));
+let addrMode = window.Account.addresses().length ? "pick" : "form"; // "pick" an existing address, or fill the "form" for a new one
+const R = n => "₹" + Math.round(n).toLocaleString("en-IN");
+// cart.js reads this key to estimate the courier fare for the chosen state
+function syncShippingState() { localStorage.setItem("ks_address", JSON.stringify({ state: F.state })); }
+syncShippingState();
 
 if (window.Cart.items().length === 0) {
   document.getElementById("co").innerHTML = `<div class="pd" style="grid-column:1/-1;max-width:700px;margin:60px auto;text-align:center">
@@ -45,10 +47,10 @@ function estimateHTML() {
   return `<b>Estimated courier fare</b>
     <div class="er"><span>${window.ZONE_NAME[window.zoneForState(F.state)]} · ${window.Cart.weightKg().toFixed(2)} kg</span>
     <strong>${free ? `<s>${R(fare)}</s> Free` : R(fare)}</strong></div>
-    <small>This is an estimate based on parcel weight and the route from Udumalpet, Tamil Nadu. The final courier charge may differ slightly.${free ? " Free shipping applies because your order is above " + R(window.FREE_SHIPPING_ABOVE) + "." : ""}</small>`;
+    <small>This is an estimate based on parcel weight and the route from ${window.SHIP_FROM}. The final courier charge may differ slightly.${free ? " Free shipping applies because your order is above " + R(window.FREE_SHIPPING_ABOVE) + "." : ""}</small>`;
 }
 function pickState(v) {
-  F.state = v; F.city = window.CITY_BY_STATE[v][0]; writeAddr(F);
+  F.state = v; F.city = window.CITY_BY_STATE[v][0]; syncShippingState();
   document.getElementById("cityField").innerHTML = cityOptions();
   document.getElementById("estimateBox").innerHTML = estimateHTML();
   renderLeft();
@@ -84,7 +86,23 @@ function renderRight() {
 }
 
 function step1() {
-  return `<h2 class="ct">Shipping address</h2>
+  const saved = window.Account.addresses();
+  if (addrMode === "pick" && saved.length) {
+    return `<h2 class="ct">Choose a delivery address</h2>
+    <div class="addr-pick">
+      ${saved.slice(0, 3).map(a => `
+        <label class="addr-card" data-pick="${a.id}">
+          <input type="radio" name="savedAddr" ${a.id === F.id ? "checked" : ""}>
+          <div><b>${a.name} · ${a.phone}${a.isDefault ? " · Default" : ""}</b><small>${a.addr}<br>${a.city}, ${a.state} ${a.pin}</small></div>
+        </label>`).join("")}
+      <div class="addr-new" id="toNewAddr">+ Add a new address</div>
+    </div>
+    <div class="est" id="estimateBox">${saved.some(a => a.id === F.id) ? estimateHTML() : "<b>Pick an address above to see the estimated courier fare.</b>"}</div>
+    <p class="err" id="errMsg"></p>
+    <button class="pri" id="toReview">Continue to review</button>`;
+  }
+  return `<h2 class="ct">${saved.length ? "Add a new address" : "Shipping address"}</h2>
+  ${saved.length ? `<button class="lnk" id="toPickAddr" style="margin-bottom:14px">← Choose a saved address instead</button>` : ""}
   <div class="two">
     <label class="f"><span>Full name</span><input id="fName" value="${F.name || ""}" autocomplete="name"></label>
     <label class="f"><span>Phone</span><input id="fPhone" value="${F.phone || ""}" inputmode="numeric" maxlength="10" autocomplete="tel"></label>
@@ -97,7 +115,7 @@ function step1() {
   <label class="f"><span>Pincode</span><input id="fPin" value="${F.pin || ""}" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
   <div class="est" id="estimateBox">${estimateHTML()}</div>
   <p class="err" id="errMsg"></p>
-  <button class="pri" id="toReview">Continue to review</button>`;
+  <button class="pri" id="toReview">${saved.length < 3 ? "Save address and continue" : "Continue to review"}</button>`;
 }
 
 function step2() {
@@ -141,7 +159,7 @@ function step3() {
     </div>
     <label class="f"><span>UPI transaction ID (UTR)</span><input id="fUtr" value="${F.utr || ""}" inputmode="numeric" maxlength="12" placeholder="12-digit number"></label>` : `
     <table class="rv"><tr><td>Account name</td><td>Kalaimagal Stores</td></tr><tr><td>Account number</td><td>0000 0000 0000</td></tr>
-    <tr><td>IFSC</td><td>XXXX0000000</td></tr><tr><td>Bank</td><td>Sample bank, Udumalpet — replace with your real bank details</td></tr></table>
+    <tr><td>IFSC</td><td>XXXX0000000</td></tr><tr><td>Bank</td><td>Sample bank, Chennai — replace with your real bank details</td></tr></table>
     <p class="ship" style="margin:0 0 14px">Transfer ${R(total)} by NEFT, then enter the reference number.</p>
     <label class="f"><span>NEFT reference number</span><input id="fNeft" value="${F.neft || ""}" maxlength="22" placeholder="Reference from your bank"></label>`;
   return `<h2 class="ct">Payment</h2>
@@ -159,28 +177,47 @@ function step4() {
   return `<div class="done">
     <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#35d6a0"/><path d="M24 43l12 12 24-26" fill="none" stroke="#12142b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>Order placed</h2>
-    <p>Order ID <b>${F.oid}</b><br>We will confirm your order once the payment is verified.</p>
-    <a class="pri" style="display:inline-block;text-decoration:none;line-height:52px;max-width:240px" href="home.html">Continue shopping</a>
+    <p>Order ID <b>${F.oid}</b><br>We will confirm your order once the payment is verified.<br>You earned <b>${F.pointsEarned} reward points</b> on this order.</p>
+    <a class="pri" style="display:inline-block;text-decoration:none;line-height:52px;max-width:280px;margin-bottom:10px" href="account-rewards.html?track=${F.oid}">Track this order</a>
+    <a class="sec" style="display:inline-block;text-decoration:none;line-height:46px" href="home.html">Continue shopping</a>
   </div>`;
 }
 
 function wireStep() {
   if (step === 1) {
-    document.getElementById("stateField").addEventListener("change", e => pickState(e.target.value));
-    document.getElementById("cityField").addEventListener("change", e => { F.city = e.target.value; writeAddr(F); });
-    document.getElementById("toReview").addEventListener("click", () => {
-      F.name = document.getElementById("fName").value.trim();
-      F.phone = document.getElementById("fPhone").value.trim();
-      F.addr = document.getElementById("fAddr").value.trim();
-      F.pin = document.getElementById("fPin").value.trim();
-      writeAddr(F);
-      const err = !F.name ? "Enter your full name." :
-        !/^\d{10}$/.test(F.phone) ? "Enter a 10-digit phone number." :
-        !F.addr ? "Enter your address." :
-        !/^\d{6}$/.test(F.pin) ? "Enter a 6-digit pincode." : "";
-      if (err) { document.getElementById("errMsg").textContent = err; return; }
-      step = 2; renderAll();
-    });
+    const saved = window.Account.addresses();
+    if (addrMode === "pick" && saved.length) {
+      document.querySelectorAll("[data-pick]").forEach(card => card.addEventListener("click", () => {
+        const a = saved.find(x => x.id === card.dataset.pick);
+        F = Object.assign({}, a);
+        syncShippingState();
+        document.querySelectorAll("[data-pick] input").forEach(r => r.checked = r.closest("[data-pick]") === card);
+        document.getElementById("estimateBox").innerHTML = estimateHTML();
+        renderLeft();
+      }));
+      document.getElementById("toNewAddr").addEventListener("click", () => { addrMode = "form"; F = { state: "Tamil Nadu", city: window.CITY_BY_STATE["Tamil Nadu"][0] }; renderAll(); });
+      document.getElementById("toReview").addEventListener("click", () => {
+        if (!saved.some(a => a.id === F.id)) { document.getElementById("errMsg").textContent = "Pick an address, or add a new one."; return; }
+        step = 2; renderAll();
+      });
+    } else {
+      if (document.getElementById("toPickAddr")) document.getElementById("toPickAddr").addEventListener("click", () => { addrMode = "pick"; renderAll(); });
+      document.getElementById("stateField").addEventListener("change", e => pickState(e.target.value));
+      document.getElementById("cityField").addEventListener("change", e => { F.city = e.target.value; });
+      document.getElementById("toReview").addEventListener("click", () => {
+        F.name = document.getElementById("fName").value.trim();
+        F.phone = document.getElementById("fPhone").value.trim();
+        F.addr = document.getElementById("fAddr").value.trim();
+        F.pin = document.getElementById("fPin").value.trim();
+        const err = !F.name ? "Enter your full name." :
+          !/^\d{10}$/.test(F.phone) ? "Enter a 10-digit phone number." :
+          !F.addr ? "Enter your address." :
+          !/^\d{6}$/.test(F.pin) ? "Enter a 6-digit pincode." : "";
+        if (err) { document.getElementById("errMsg").textContent = err; return; }
+        F.id = window.Account.addAddress({ name: F.name, phone: F.phone, addr: F.addr, state: F.state, city: F.city, pin: F.pin });
+        step = 2; renderAll();
+      });
+    }
   } else if (step === 2) {
     document.getElementById("editAddr").addEventListener("click", () => { step = 1; renderAll(); });
     document.getElementById("backToAddr").addEventListener("click", () => { step = 1; renderAll(); });
@@ -198,7 +235,15 @@ function wireStep() {
           ? "Enter the 12-digit UPI transaction ID." : "Enter your NEFT reference number (8 to 22 letters or digits).";
         return;
       }
-      F.oid = "KS-" + (1000 + Math.floor(Math.random() * 9000));
+      const sub = window.Cart.subtotal(), ship = window.Cart.shipping();
+      const order = window.Account.createOrder({
+        items: window.Cart.items().map(x => ({ slug: x.slug, title: x.product.title, qty: x.qty, price: x.product.price })),
+        address: { name: F.name, phone: F.phone, addr: F.addr, city: F.city, state: F.state, pin: F.pin },
+        subtotal: sub, shipping: ship, total: sub + ship,
+        payMethod: pay, payRef: pay === "upi" ? F.utr : F.neft
+      });
+      F.oid = order.id;
+      F.pointsEarned = Math.round((sub + ship) * window.REWARD_POINTS_PER_RUPEE);
       window.Cart.clear();
       step = 4; renderAll();
     });
