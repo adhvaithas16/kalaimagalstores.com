@@ -140,3 +140,58 @@ body.dr .scrim{opacity:1;visibility:visible}body.dr #drawer{transform:none;visib
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;z-index:70;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
 :is(button,input,select,a,.obj,.p):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sp,.p,.ann div{animation:none}.bk,#drawer{transition:none}}
+
+/* ---------- mega dropdown menu ---------- */
+.pilldd{position:relative}
+.pill b{font-style:normal;font-size:.7em;margin-left:2px}
+.dd-panel{position:absolute;top:calc(100% + 10px);left:0;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:18px;min-width:220px;box-shadow:0 20px 40px rgba(10,10,30,.25);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .18s,transform .18s,visibility 0s .18s;z-index:30}
+.pilldd.open .dd-panel{opacity:1;visibility:visible;transform:none;transition:opacity .18s,transform .18s}
+.dd-grid{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:18px}
+.dd-col h4{margin:0 0 8px;font:800 .8rem var(--d);color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.dd-col a,.dd-list a{display:block;padding:5px 0;color:var(--ink);text-decoration:none;font:600 .88rem var(--b)}
+.dd-col a:hover,.dd-list a:hover{color:var(--blue)}
+.dd-list{display:flex;flex-direction:column;min-width:160px}
+@media(max-width:640px){.dd-panel{position:fixed;left:4vw;right:4vw;top:auto}.dd-grid{grid-template-columns:1fr 1fr}}
+
+/* ---------- wishlist icon + heart button ---------- */
+.icon-btn{border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:700 .85rem var(--b);cursor:pointer;display:flex;align-items:center;gap:4px}
+.icon-btn span{font-weight:800}
+.wish{position:absolute;top:10px;right:10px;z-index:2;border:0;background:rgba(255,255,255,.85);color:var(--coral);width:32px;height:32px;border-radius:50%;font-size:1.05rem;cursor:pointer;display:grid;place-items:center;transition:transform .2s}
+.wish:hover{transform:scale(1.15)}
+.wish.on{color:#fff;background:var(--coral)}
+.p{position:relative}
+
+/* ---------- product-card flip-open transition before navigating ---------- */
+.p.opening .bk{animation:bookOpen .42s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes bookOpen{0%{transform:rotateY(-16deg) scale(1)}55%{transform:rotateY(-92deg) scale(1.05)}100%{transform:rotateY(-70deg) scale(1.12);opacity:.4}}
+
+/* ---------- study desk: butterfly pen cup + flipping notebook ---------- */
+.obj.pencup .wing{transform-origin:center;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.obj.pencup:hover .wingL,.obj.pencup:focus-visible .wingL{transform:rotate(-26deg) translateX(-4px)}
+.obj.pencup:hover .wingR,.obj.pencup:focus-visible .wingR{transform:rotate(26deg) translateX(4px)}
+.obj.notebook .cover{transform-origin:left center;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.obj.notebook:hover .cover,.obj.notebook:focus-visible .cover{transform:rotateY(-130deg)}
+.obj.notebook{perspective:300px}
+
+/* ---------- empty "coming soon" shelves (bestsellers / latest / offers) ---------- */
+.soon{border:2px dashed var(--line);border-radius:18px;padding:30px;text-align:center;color:var(--mute)}
+.soon b{display:block;color:var(--ink);font:800 1.1rem var(--d);margin-bottom:4px}
+
+/* ---------- checkout: saved address picker ---------- */
+.addr-pick{display:grid;gap:12px;margin-bottom:16px}
+.addr-card{border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.addr-card.on{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 20%,transparent)}
+.addr-card input{margin-top:4px}
+.addr-card b{display:block}.addr-card small{color:var(--mute);line-height:1.5}
+.addr-new{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;color:var(--blue);font-weight:700;text-align:center}
+
+/* ---------- order tracking: dot-to-dot ---------- */
+.trk{display:flex;align-items:center;margin:20px 0 6px}
+.trk .dot{width:16px;height:16px;border-radius:50%;background:var(--line);flex:none;position:relative;transition:background .3s}
+.trk .dot.on{background:var(--mint)}
+.trk .dot.cur{background:var(--blue);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 22%,transparent)}
+.trk .seg{flex:1;height:4px;background:var(--line);transition:background .3s}
+.trk .seg.on{background:var(--mint)}
+.trk-lbl{display:flex;justify-content:space-between;font:700 .72rem var(--b);color:var(--mute);margin-bottom:4px}
+.trk-lbl span.cur{color:var(--ink)}
+.track-box{border:2px solid var(--line);border-radius:16px;padding:20px;margin-top:14px}
