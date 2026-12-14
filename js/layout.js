@@ -5,7 +5,7 @@
 window.KSLayout = {
   mount(opts = {}) {
     document.body.insertAdjacentHTML("afterbegin", `
-      <div class="ann" aria-label="Free shipping on orders above 999 rupees"><div id="annText"></div></div>
+      <div class="ann" aria-label="Announcement bar — empty for now"></div>
       <header>
         <a class="logo" href="home.html"><i>KS</i>Kalaimagal Stores</a>
         <div class="search-wrap">
@@ -27,9 +27,6 @@ window.KSLayout = {
       <div class="toast" id="toast" role="status"></div>
     `);
 
-    document.getElementById("annText").innerHTML =
-      ("FREE SHIPPING ON ORDERS ABOVE ₹999 ★ NCERT ★ CBSE ★ ICSE ★ SAMACHEER ★ NEET ★ JEE ★ UPSC ★ ").repeat(8);
-
     this.buildMegaMenu();
     this.wireSearch();
     this.wireCartAndWishlist();
@@ -48,7 +45,14 @@ window.KSLayout = {
 
     const renderDrop = () => {
       const q = search.value.trim().toLowerCase();
-      if (!q) { drop.hidden = true; return; }
+      if (!q) {
+        drop.innerHTML = `<div class="sd-cats-label">Browse categories</div>
+          <div class="sd-cats">${Object.keys(window.CATEGORY_INFO).map(name => `
+            <a class="sd-cat" style="--c:${window.CATEGORY_INFO[name].color}" href="category.html?c=${encodeURIComponent(name)}">${name}</a>
+          `).join("")}</div>`;
+        drop.hidden = false;
+        return;
+      }
       const matches = window.PRODUCTS.filter(p => (p.title + " " + p.publisher).toLowerCase().includes(q));
       if (!matches.length) {
         drop.innerHTML = `<div class="sd-empty">No books match "${search.value.trim()}".</div>`;
@@ -84,30 +88,59 @@ window.KSLayout = {
         return `<a class="pill" style="--c:${info.color}" href="category.html?c=${encodeURIComponent(name)}">${name}</a>`;
       }
       return `<div class="pilldd"><button class="pill" style="--c:${info.color}" aria-haspopup="true" aria-expanded="false">${name} <b>⌄</b></button>
-        <div class="dd-panel" role="menu">${this.menuPanelHTML(name, menu)}</div></div>`;
+        <div class="dd-panel" role="menu">${this.menuPanelHTML(name, menu, info)}</div></div>`;
     }).join("");
 
+    const header = document.querySelector("header");
     wrap.querySelectorAll(".pilldd").forEach(dd => {
       const btn = dd.querySelector(".pill");
-      const open = () => { dd.classList.add("open"); btn.setAttribute("aria-expanded", "true"); };
+      const panel = dd.querySelector(".dd-panel");
+      const open = () => {
+        panel.style.top = header.getBoundingClientRect().bottom + "px";
+        dd.classList.add("open"); btn.setAttribute("aria-expanded", "true");
+      };
       const close = () => { dd.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); };
       btn.addEventListener("click", () => dd.classList.contains("open") ? close() : (closeAllMenus(), open()));
       dd.addEventListener("mouseleave", close);
+
+      // board tabs (only present for "grouped" menus like School Books)
+      const tabs = dd.querySelectorAll(".dd-tab");
+      tabs.forEach(tab => tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("on"));
+        tab.classList.add("on");
+        dd.querySelectorAll(".dd-boxgrid").forEach(g => g.hidden = g.dataset.board !== tab.dataset.board);
+      }));
     });
     function closeAllMenus() { wrap.querySelectorAll(".pilldd.open").forEach(d => d.classList.remove("open")); }
     document.addEventListener("click", e => { if (!e.target.closest(".pilldd")) closeAllMenus(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllMenus(); });
   },
 
-  menuPanelHTML(categoryName, menu) {
-    const link = (sub) => `category.html?c=${encodeURIComponent(categoryName)}&sub=${encodeURIComponent(sub)}`;
-    if (menu.type === "grouped") {
-      return `<div class="dd-grid">${menu.groups.map(g => `
-        <div class="dd-col"><h4>${g.board}</h4>${g.items.map(i => `<a href="${link(g.board + " / " + i)}">${i}</a>`).join("")}</div>
-      `).join("")}</div>`;
-    }
-    // flat list
-    return `<div class="dd-list">${menu.items.map(i => `<a href="${link(i)}">${i}</a>`).join("")}</div>`;
+  // Full detailed mega-menu panel, Arihant-style: a narrow "Featured" sidebar
+  // with a promo card on the left, and board tabs + an icon box grid on the right.
+  menuPanelHTML(categoryName, menu, info) {
+    const catLink = `category.html?c=${encodeURIComponent(categoryName)}`;
+    const subLink = (sub) => `category.html?c=${encodeURIComponent(categoryName)}&sub=${encodeURIComponent(sub)}`;
+    const box = (label, href) => `<a class="dd-box" href="${href}"><span class="dd-box-ic">📘</span><span>${label}</span><span class="dd-box-chev">›</span></a>`;
+
+    const main = menu.type === "grouped"
+      ? `<div class="dd-tabs">${menu.groups.map((g, i) => `<button class="dd-tab${i === 0 ? " on" : ""}" data-board="${g.board}">${g.board}</button>`).join("")}</div>
+         ${menu.groups.map((g, i) => `<div class="dd-boxgrid" data-board="${g.board}" ${i === 0 ? "" : "hidden"}>${g.items.map(it => box(it, subLink(g.board + " / " + it))).join("")}</div>`).join("")}`
+      : `<div class="dd-boxgrid">${menu.items.map(it => box(it, subLink(it))).join("")}</div>`;
+
+    return `<div class="dd-inner">
+      <aside class="dd-side">
+        <div class="dd-side-label">Featured</div>
+        <a href="${catLink}">All ${categoryName}</a>
+        <a href="home.html">New arrivals</a>
+        <a href="home.html">Bestsellers</a>
+        <div class="dd-promo" style="--c:${info.color};--t:${info.text}">
+          <b>${categoryName}</b><p>${info.desc}</p>
+          <a class="dd-promo-btn" href="${catLink}">Shop now</a>
+        </div>
+      </aside>
+      <div class="dd-main">${main}</div>
+    </div>`;
   },
 
   wireCartAndWishlist() {
