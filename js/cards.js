@@ -12,8 +12,8 @@ window.KSCards = {
     </a>`;
   },
 
-  // Delegate clicks inside a container of cards: handles Add, wishlist heart,
-  // and a quick "book flipping open" animation before following the link.
+  // Delegate clicks inside a container of cards: handles Add and the wishlist
+  // heart; clicking anywhere else on the card just follows its link normally.
   wire(container) {
     container.addEventListener("click", e => {
       const wish = e.target.closest("[data-wish]");
@@ -32,13 +32,6 @@ window.KSCards = {
         window.Cart.add(add.dataset.slug, 1);
         window.KSLayout.toast("Added to cart");
         add.textContent = "Added";
-        return;
-      }
-      const card = e.target.closest(".p[href]");
-      if (card && !card.classList.contains("opening")) {
-        e.preventDefault();
-        card.classList.add("opening");
-        setTimeout(() => { location.href = card.href; }, 380); // matches the .42s bookOpen animation, slightly early so the nav feels snappy
       }
     });
   }
