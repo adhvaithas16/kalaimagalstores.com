@@ -8,7 +8,10 @@ window.KSLayout = {
       <div class="ann" aria-label="Free shipping on orders above 999 rupees"><div id="annText"></div></div>
       <header>
         <a class="logo" href="home.html"><i>KS</i>Kalaimagal Stores</a>
-        <input class="search" id="headerSearch" type="search" placeholder="Search title or publisher" aria-label="Search books" value="${opts.searchValue || ""}">
+        <div class="search-wrap">
+          <input class="search" id="headerSearch" type="search" placeholder="Search title or publisher" aria-label="Search books" value="${opts.searchValue || ""}" autocomplete="off">
+          <div class="search-drop" id="searchDrop" hidden></div>
+        </div>
         <button class="icon-btn" id="wishBtn" aria-label="Wishlist">♡ <span id="wishCount">0</span></button>
         <button class="cart" id="cartBtn">Cart · 0</button>
         <nav class="pills" id="headerPills" aria-label="Categories"></nav>
@@ -39,9 +42,35 @@ window.KSLayout = {
 
   wireSearch() {
     const search = document.getElementById("headerSearch");
-    search.addEventListener("keydown", e => {
-      if (e.key === "Enter" && search.value.trim()) location.href = "home.html?q=" + encodeURIComponent(search.value.trim());
-    });
+    const drop = document.getElementById("searchDrop");
+
+    const goToResults = (q) => { location.href = "home.html?q=" + encodeURIComponent(q); };
+
+    const renderDrop = () => {
+      const q = search.value.trim().toLowerCase();
+      if (!q) { drop.hidden = true; return; }
+      const matches = window.PRODUCTS.filter(p => (p.title + " " + p.publisher).toLowerCase().includes(q));
+      if (!matches.length) {
+        drop.innerHTML = `<div class="sd-empty">No books match "${search.value.trim()}".</div>`;
+        drop.hidden = false;
+        return;
+      }
+      const shown = matches.slice(0, 3);
+      drop.innerHTML = shown.map(p => `
+        <a class="sd-item" href="viewproduct.html?p=${p.slug}">
+          <span class="sd-cover" style="--c:${p.color}"></span>
+          <span class="sd-info"><b>${p.title}</b><small>${this.rupee(p.price)}</small></span>
+        </a>`).join("") +
+        `<button class="sd-all" data-q="${encodeURIComponent(search.value.trim())}">Show all ${matches.length} result${matches.length === 1 ? "" : "s"}</button>`;
+      drop.hidden = false;
+    };
+
+    search.addEventListener("input", renderDrop);
+    search.addEventListener("focus", renderDrop);
+    search.addEventListener("keydown", e => { if (e.key === "Enter" && search.value.trim()) goToResults(search.value.trim()); });
+    drop.addEventListener("click", e => { const b = e.target.closest(".sd-all"); if (b) goToResults(decodeURIComponent(b.dataset.q)); });
+    document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) drop.hidden = true; });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") drop.hidden = true; });
   },
 
   // Builds the "pills" row: each top-level category is a button; hovering or
