@@ -8,8 +8,7 @@ button{font-family:var(--b)}
 a{color:inherit}
 
 /* announcement + header, shared on every page via layout.js */
-.ann{background:var(--ink);color:var(--bg);overflow:hidden;white-space:nowrap;padding:9px 0;font:800 .85rem var(--d);letter-spacing:.02em}
-.ann div{display:inline-block;animation:run 34s linear infinite}@keyframes run{to{transform:translateX(-50%)}}
+.ann{background:var(--ink);height:10px}
 header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:12px 5vw 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
 .logo{font:800 1.35rem var(--d);letter-spacing:-.02em;margin-right:auto;display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none}
 .logo i{width:30px;height:30px;border-radius:9px;background:var(--blue);display:grid;place-items:center;color:var(--yellow);font:800 .9rem var(--d);font-style:normal;transform:rotate(-6deg)}
@@ -121,17 +120,6 @@ body.dr .scrim{opacity:1;visibility:visible}body.dr #drawer{transform:none;visib
 :is(button,input,select,a,.obj,.p):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sp,.p,.ann div{animation:none}.bk,#drawer{transition:none}}
 
-/* ---------- mega dropdown menu ---------- */
-.pilldd{position:relative}
-.pill b{font-style:normal;font-size:.7em;margin-left:2px}
-.dd-panel{position:absolute;top:calc(100% + 10px);left:0;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:18px;min-width:220px;box-shadow:0 20px 40px rgba(10,10,30,.25);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .18s,transform .18s,visibility 0s .18s;z-index:30}
-.pilldd.open .dd-panel{opacity:1;visibility:visible;transform:none;transition:opacity .18s,transform .18s}
-.dd-grid{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:18px}
-.dd-col h4{margin:0 0 8px;font:800 .8rem var(--d);color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.dd-col a,.dd-list a{display:block;padding:5px 0;color:var(--ink);text-decoration:none;font:600 .88rem var(--b)}
-.dd-col a:hover,.dd-list a:hover{color:var(--blue)}
-.dd-list{display:flex;flex-direction:column;min-width:160px}
-@media(max-width:640px){.dd-panel{position:fixed;left:4vw;right:4vw;top:auto}.dd-grid{grid-template-columns:1fr 1fr}}
 
 /* ---------- wishlist icon + heart button ---------- */
 .icon-btn{border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:700 .85rem var(--b);cursor:pointer;display:flex;align-items:center;gap:4px}
@@ -206,3 +194,33 @@ body.dr .scrim{opacity:1;visibility:visible}body.dr #drawer{transform:none;visib
 .tile{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:24px 12px;font:700 .92rem var(--b);text-align:center}
 .tile:hover{border-color:var(--c)}
 .tile-ic{font-size:1.8rem}
+
+/* ---------- mega dropdown menu: full detailed Arihant-style panel ---------- */
+.pilldd{position:static}
+.pill b{font-style:normal;font-size:.7em;margin-left:2px}
+.dd-panel{position:fixed;left:0;right:0;background:var(--card);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);box-shadow:0 20px 40px rgba(10,10,30,.25);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s;z-index:30;max-height:75vh;overflow-y:auto}
+.pilldd.open .dd-panel{opacity:1;visibility:visible;transition:opacity .15s}
+.dd-inner{max-width:1300px;margin:auto;padding:28px 5vw;display:grid;grid-template-columns:220px 1fr;gap:36px}
+.dd-side{display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);padding-right:28px}
+.dd-side-label{font:800 .72rem var(--d);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.dd-side a{color:var(--ink);text-decoration:none;font:600 .9rem var(--b);padding:8px 0}
+.dd-side a:hover{color:var(--blue)}
+.dd-promo{margin-top:18px;background:var(--c);color:var(--t,#fff);border-radius:14px;padding:18px}
+.dd-promo b{display:block;font:800 1.05rem var(--d);margin-bottom:6px}
+.dd-promo p{margin:0 0 14px;font-size:.84rem;opacity:.9;line-height:1.5}
+.dd-promo-btn{display:inline-block;background:#fff;color:var(--ink);border-radius:99px;padding:7px 16px;font:700 .8rem var(--b);text-decoration:none}
+.dd-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dd-tab{border:2px solid var(--line);background:var(--card);color:var(--mute);border-radius:99px;padding:8px 16px;font:700 .82rem var(--b);cursor:pointer}
+.dd-tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dd-boxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.dd-box{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:14px 14px;text-decoration:none;color:var(--ink);font:700 .88rem var(--b)}
+.dd-box:hover{background:var(--line)}
+.dd-box-ic{font-size:1.2rem}
+.dd-box-chev{margin-left:auto;color:var(--mute)}
+@media(max-width:860px){.dd-inner{grid-template-columns:1fr}.dd-side{border-right:0;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:16px;flex-direction:row;flex-wrap:wrap;gap:14px}.dd-promo{flex-basis:100%}}
+
+/* ---------- search dropdown: category chips shown before typing ---------- */
+.sd-cats-label{padding:6px 8px 4px;color:var(--mute);font:800 .72rem var(--d);text-transform:uppercase;letter-spacing:.05em}
+.sd-cats{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px 8px}
+.sd-cat{border:2px solid var(--c);color:var(--ink);background:none;border-radius:99px;padding:7px 14px;font:700 .82rem var(--b);text-decoration:none}
+.sd-cat:hover{background:var(--c);color:#fff}
